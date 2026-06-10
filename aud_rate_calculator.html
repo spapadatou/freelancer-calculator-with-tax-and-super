@@ -1,0 +1,257 @@
+
+<h2 class="sr-only">AUD income rate calculator with tax and weekly payslip breakdown</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1.5rem 0;font-family:var(--font-sans)}
+.section-label{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:10px}
+.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+.ig{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px 16px}
+.ig label{display:block;font-size:11px;color:var(--color-text-secondary);margin-bottom:5px;letter-spacing:.04em}
+.ig .ir{display:flex;align-items:center;gap:5px}
+.ig .pfx{font-size:17px;font-weight:500;color:var(--color-text-secondary)}
+.ig input{background:transparent;border:none;outline:none;font-size:22px;font-weight:500;color:var(--color-text-primary);width:100%;font-family:var(--font-sans)}
+.ig input::-webkit-inner-spin-button,.ig input::-webkit-outer-spin-button{opacity:.4}
+.toggle-row{display:flex;align-items:center;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.tbtn{padding:5px 15px;border-radius:20px;border:.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-secondary);font-size:12px;cursor:pointer;font-family:var(--font-sans);transition:all .15s}
+.tbtn.active{background:#3C3489;border-color:#3C3489;color:#fff}
+.ynote{font-size:11px;color:var(--color-text-tertiary)}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:1.25rem}
+.mc{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:1rem}
+.mc .ml{font-size:11px;color:var(--color-text-tertiary);margin-bottom:5px;letter-spacing:.03em}
+.mc .mv{font-size:21px;font-weight:500;color:var(--color-text-primary)}
+.mc .ms{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+.mc.acc{background:#EEEDFE}
+.mc.acc .ml{color:#7F77DD}
+.mc.acc .mv{color:#26215C}
+.mc.acc .ms{color:#7F77DD}
+@media(prefers-color-scheme:dark){
+  .mc.acc{background:#26215C}
+  .mc.acc .ml,.mc.acc .ms{color:#7F77DD}
+  .mc.acc .mv{color:#CECBF6}
+  .pslip-net{background:#26215C !important}
+  .pslip-net .pnl{color:#AFA9EC !important}
+  .pslip-net .pnv{color:#CECBF6 !important}
+  .bracket-badge{filter:saturate(.8) brightness(.85)}
+}
+.note{font-size:12px;color:var(--color-text-secondary);margin-bottom:1.25rem;padding:9px 14px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border-left:2px solid #AFA9EC;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;line-height:1.6}
+.bcard{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-bottom:1.25rem}
+.bracket-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;margin-bottom:12px}
+.tr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid var(--color-border-tertiary);font-size:13.5px}
+.tr:last-child{border-bottom:none}
+.tr .tl{color:var(--color-text-secondary)}
+.tr .tv{font-weight:500;color:var(--color-text-primary)}
+.tr.ttotal{border-top:.5px solid var(--color-border-secondary);margin-top:4px;padding-top:12px;border-bottom:none}
+.tr.ttotal .tl{color:var(--color-text-primary);font-weight:500}
+.tr.ttotal .tv{font-size:17px}
+.tr.tnet .tv{color:#26215C}
+@media(prefers-color-scheme:dark){.tr.tnet .tv{color:#CECBF6}}
+.deduction-val{color:#3B6D11}
+@media(prefers-color-scheme:dark){.deduction-val{color:#97C459}}
+.bar-bg{height:5px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden;margin-top:12px}
+.bar-fill{height:100%;border-radius:3px;background:#534AB7;transition:width .4s ease}
+.bar-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-tertiary);margin-top:5px}
+.pslip{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;margin-bottom:.5rem}
+.ph{background:#26215C;padding:13px 18px;display:flex;justify-content:space-between;align-items:center}
+.ph-title{font-size:13px;font-weight:500;color:#CECBF6}
+.ph-sub{font-size:11px;color:#AFA9EC}
+.pbody{padding:0 18px}
+.pr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:.5px solid var(--color-border-tertiary);font-size:13.5px}
+.pr:last-child{border-bottom:none}
+.pr .prl{color:var(--color-text-secondary)}
+.pr .prv{font-weight:500;color:var(--color-text-primary)}
+.cr .prv{color:#3B6D11}
+@media(prefers-color-scheme:dark){.cr .prv{color:#97C459}}
+.db .prv{color:#993C1D}
+@media(prefers-color-scheme:dark){.db .prv{color:#F09595}}
+.em .prv{color:var(--color-text-secondary)}
+.pslip-net{display:flex;justify-content:space-between;align-items:center;background:#EEEDFE;padding:14px 18px;border-radius:0 0 var(--border-radius-lg) var(--border-radius-lg)}
+.pnl{color:#534AB7;font-size:14px;font-weight:500}
+.pnv{color:#26215C;font-size:22px;font-weight:500}
+.footnote{font-size:11px;color:var(--color-text-tertiary);padding:8px 18px 12px;line-height:1.6}
+</style>
+
+<div class="wrap">
+  <p class="section-label">Rate inputs</p>
+  <div class="input-grid">
+    <div class="ig">
+      <label>Hourly rate</label>
+      <div class="ir">
+        <span class="pfx">$</span>
+        <input type="number" id="rate" value="75" min="1" step="1" />
+      </div>
+    </div>
+    <div class="ig">
+      <label>Hours per week</label>
+      <div class="ir">
+        <input type="number" id="hours" value="38" min="1" max="80" step="0.5" />
+        <span class="pfx" style="font-size:14px">hrs</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:1.25rem">
+    <p class="section-label" style="margin-bottom:8px">Tax year</p>
+    <div class="toggle-row">
+      <button class="tbtn active" id="btn2526" onclick="setYear('2526')">2025–26</button>
+      <button class="tbtn" id="btn2627" onclick="setYear('2627')">2026–27</button>
+      <span class="ynote" id="ynote"></span>
+    </div>
+  </div>
+
+  <p class="section-label">Annual overview</p>
+  <div class="mg" id="mg"></div>
+
+  <div class="note" id="anote"></div>
+
+  <p class="section-label">PAYG tax calculation</p>
+  <div class="bcard" id="taxcard"></div>
+
+  <p class="section-label">Estimated weekly payslip</p>
+  <div class="pslip" id="pslip"></div>
+  <p class="footnote" id="fn"></p>
+</div>
+
+<script>
+let yr = '2526';
+
+const fmt = n => '$' + Math.round(n).toLocaleString('en-AU');
+const pct = n => (n * 100).toFixed(1) + '%';
+
+function grossTax(inc, y) {
+  if (y === '2526') {
+    if (inc <= 18200) return 0;
+    if (inc <= 45000) return (inc - 18200) * .19;
+    if (inc <= 135000) return 5092 + (inc - 45000) * .30;
+    if (inc <= 190000) return 32092 + (inc - 135000) * .37;
+    return 52442 + (inc - 190000) * .45;
+  } else {
+    if (inc <= 18200) return 0;
+    const b1 = (45000 - 18200) * .16;
+    if (inc <= 45000) return (inc - 18200) * .16;
+    if (inc <= 135000) return b1 + (inc - 45000) * .30;
+    const b2 = b1 + 90000 * .30;
+    if (inc <= 190000) return b2 + (inc - 135000) * .37;
+    return b2 + 55000 * .37 + (inc - 190000) * .45;
+  }
+}
+
+function lito(inc) {
+  if (inc <= 37500) return 700;
+  if (inc <= 45000) return 700 - (inc - 37500) * .05;
+  if (inc <= 66667) return Math.max(0, 325 - (inc - 45000) * .015);
+  return 0;
+}
+
+function medicare(inc) {
+  if (inc <= 26000) return 0;
+  if (inc <= 32500) return (inc - 26000) * .10;
+  return inc * .02;
+}
+
+function bracket(inc, y) {
+  if (inc <= 18200) return { label: 'Tax-free threshold', sub: '0% marginal rate', bg: '#E1F5EE', txt: '#085041' };
+  if (inc <= 45000) {
+    const r = y === '2526' ? '19%' : '16%';
+    return { label: 'Bracket 2', sub: r + ' marginal rate', bg: '#EEEDFE', txt: '#3C3489' };
+  }
+  if (inc <= 135000) return { label: 'Bracket 3', sub: '30% marginal rate', bg: '#EEEDFE', txt: '#3C3489' };
+  if (inc <= 190000) return { label: 'Bracket 4', sub: '37% marginal rate', bg: '#FAEEDA', txt: '#633806' };
+  return { label: 'Top bracket', sub: '45% marginal rate', bg: '#FAECE7', txt: '#993C1D' };
+}
+
+function setYear(y) {
+  yr = y;
+  document.getElementById('btn2526').className = 'tbtn' + (y === '2526' ? ' active' : '');
+  document.getElementById('btn2627').className = 'tbtn' + (y === '2627' ? ' active' : '');
+  document.getElementById('ynote').textContent = y === '2627' ? 'Rate cut: $18,201–$45,000 drops from 19% → 16% (May 2025 Budget)' : '';
+  calc();
+}
+
+function calc() {
+  const rate = parseFloat(document.getElementById('rate').value) || 0;
+  const hrs = parseFloat(document.getElementById('hours').value) || 0;
+
+  const wg = rate * hrs;
+  const ag = wg * 52;
+  const alVal = wg * 4;
+  const sup = ag * .12;
+  const pkg = ag + sup;
+  const gt = grossTax(ag, yr);
+  const li = lito(ag);
+  const nt = Math.max(0, gt - li);
+  const med = medicare(ag);
+  const totalDed = nt + med;
+  const aNet = ag - totalDed;
+  const effR = ag > 0 ? totalDed / ag : 0;
+  const wTax = nt / 52;
+  const wMed = med / 52;
+  const wNet = wg - wTax - wMed;
+  const b = bracket(ag, yr);
+  const yLabel = yr === '2526' ? 'FY 2025–26' : 'FY 2026–27';
+
+  document.getElementById('mg').innerHTML = `
+    <div class="mc acc">
+      <div class="ml">Annual gross</div>
+      <div class="mv">${fmt(ag)}</div>
+      <div class="ms">52 paid weeks</div>
+    </div>
+    <div class="mc">
+      <div class="ml">Superannuation (12%)</div>
+      <div class="mv">${fmt(sup)}</div>
+      <div class="ms">employer on top</div>
+    </div>
+    <div class="mc">
+      <div class="ml">Total package</div>
+      <div class="mv">${fmt(pkg)}</div>
+      <div class="ms">gross + super</div>
+    </div>
+    <div class="mc">
+      <div class="ml">Effective tax rate</div>
+      <div class="mv">${pct(effR)}</div>
+      <div class="ms">incl. Medicare levy</div>
+    </div>`;
+
+  document.getElementById('anote').innerHTML =
+    `<strong>Assumptions:</strong> Working weeks <strong>48</strong> (52 − 4 wks annual leave) · Annual leave value <strong>${fmt(alVal)}</strong> paid at base rate · Super calculated on full gross (OTE) · Standard resident, no HELP debt`;
+
+  document.getElementById('taxcard').innerHTML = `
+    <div>
+      <span class="bracket-badge" style="background:${b.bg};color:${b.txt}">
+        <i class="ti ti-receipt-tax" aria-hidden="true" style="font-size:13px"></i>
+        ATO ${yLabel} — ${b.label} · ${b.sub}
+      </span>
+    </div>
+    <div class="tr"><span class="tl">Annual taxable income</span><span class="tv">${fmt(ag)}</span></div>
+    <div class="tr"><span class="tl">Gross income tax (before offsets)</span><span class="tv">${fmt(gt)}</span></div>
+    <div class="tr"><span class="tl">Low Income Tax Offset (LITO)</span><span class="tv deduction-val">− ${fmt(li)}</span></div>
+    <div class="tr"><span class="tl">Net income tax after LITO</span><span class="tv">${fmt(nt)}</span></div>
+    <div class="tr"><span class="tl">Medicare levy (2% · threshold $26,000–$32,500)</span><span class="tv">${fmt(med)}</span></div>
+    <div class="tr ttotal"><span class="tl">Total PAYG deductions</span><span class="tv">${fmt(totalDed)}</span></div>
+    <div class="tr ttotal tnet" style="padding-top:6px;margin-top:0;border-top:none"><span class="tl">Annual take-home net</span><span class="tv">${fmt(aNet)}</span></div>
+    <div class="bar-bg"><div class="bar-fill" style="width:${Math.round((1 - effR) * 100)}%"></div></div>
+    <div class="bar-labels"><span>Take-home ${pct(1 - effR)}</span><span>Tax + Medicare ${pct(effR)}</span></div>`;
+
+  document.getElementById('pslip').innerHTML = `
+    <div class="ph">
+      <span class="ph-title"><i class="ti ti-file-dollar" aria-hidden="true" style="font-size:14px;vertical-align:-2px;margin-right:6px"></i>Payslip estimate</span>
+      <span class="ph-sub">Weekly · ${yLabel}</span>
+    </div>
+    <div class="pbody">
+      <div class="pr cr"><span class="prl">Ordinary time — ${hrs} hrs × $${rate}/hr</span><span class="prv">${fmt(wg)}</span></div>
+      <div class="pr em"><span class="prl">Superannuation (12% employer contribution)</span><span class="prv">${fmt(sup / 52)} ✦</span></div>
+      <div class="pr db"><span class="prl">PAYG withholding tax</span><span class="prv">− ${fmt(wTax)}</span></div>
+      <div class="pr db"><span class="prl">Medicare levy</span><span class="prv">− ${fmt(wMed)}</span></div>
+    </div>
+    <div class="pslip-net">
+      <span class="pnl"><i class="ti ti-wallet" aria-hidden="true" style="font-size:15px;vertical-align:-2px;margin-right:5px"></i>Estimated weekly net pay</span>
+      <span class="pnv">${fmt(wNet)}</span>
+    </div>`;
+
+  document.getElementById('fn').innerHTML =
+    `✦ Super is paid by your employer in addition to gross pay — it does not reduce your take-home. Tax withholding is an estimate based on annualised income; actual withholding varies by residency, HELP/HECS debt, tax file declaration, and other ATO offsets. Medicare levy reduction/exemption thresholds apply for low incomes and eligible individuals.`;
+}
+
+document.getElementById('rate').addEventListener('input', calc);
+document.getElementById('hours').addEventListener('input', calc);
+calc();
+</script>
