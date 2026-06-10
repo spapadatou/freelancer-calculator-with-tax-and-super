@@ -1,0 +1,297 @@
+
+<style>
+  .tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); overflow: hidden; }
+  .tab { flex: 1; padding: 10px 16px; font-size: 14px; font-weight: 500; background: transparent; border: none; cursor: pointer; color: var(--color-text-secondary); transition: background 0.15s; }
+  .tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .row label { font-size: 13px; color: var(--color-text-secondary); width: 180px; flex-shrink: 0; }
+  .row input[type=number] { flex: 1; }
+  .row input[type=range] { flex: 1; }
+  .row .val { font-size: 13px; font-weight: 500; color: var(--color-text-primary); min-width: 52px; text-align: right; }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 1.5rem 0; }
+  .metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 12px; }
+  .metric .mlabel { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .metric .mval { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .metric .msub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+  .metric.highlight .mval { color: #1D9E75; }
+  .breakdown { border-top: 0.5px solid var(--color-border-tertiary); padding-top: 1rem; }
+  .brow { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .brow:last-child { border-bottom: none; }
+  .brow .blabel { color: var(--color-text-secondary); }
+  .brow .bval { font-weight: 500; color: var(--color-text-primary); }
+  .brow.negative .bval { color: var(--color-text-danger); }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-tertiary); margin: 1.2rem 0 0.5rem; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: var(--color-background-info); color: var(--color-text-info); margin-left: 6px; }
+  .bar-wrap { margin: 4px 0 12px; height: 8px; background: var(--color-border-tertiary); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar-seg { height: 100%; transition: width 0.2s; }
+  .mode-toggle { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--color-text-secondary); }
+  .mode-toggle button { font-size: 12px; padding: 4px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; color: var(--color-text-secondary); }
+  .mode-toggle button.active { background: var(--color-background-secondary); color: var(--color-text-primary); }
+</style>
+
+<h2 class="sr-only">Income take-home calculator with employee and freelance modes</h2>
+
+<div style="padding: 1rem 0;">
+  <div class="tabs">
+    <button class="tab active" id="tab-emp" onclick="switchTab('employee')">Employee</button>
+    <button class="tab" id="tab-free" onclick="switchTab('freelance')">Freelance / contractor</button>
+  </div>
+
+  <div id="panel-employee">
+    <div class="mode-toggle">
+      <span>Enter as:</span>
+      <button class="active" id="emp-mode-annual" onclick="setEmpMode('annual')">Annual salary</button>
+      <button id="emp-mode-hourly" onclick="setEmpMode('hourly')">Hourly rate</button>
+    </div>
+
+    <div id="emp-annual-inputs">
+      <p class="section-title">Income</p>
+      <div class="row"><label>Annual salary</label><input type="number" id="emp-salary" value="90000" step="1000" oninput="calcEmployee()"><span class="val" id="emp-salary-disp">$90,000</span></div>
+    </div>
+    <div id="emp-hourly-inputs" style="display:none;">
+      <p class="section-title">Income</p>
+      <div class="row"><label>Hourly rate</label><input type="number" id="emp-hourly-rate" value="45" step="1" oninput="calcEmployee()"><span class="val" id="emp-hourly-disp">$45/hr</span></div>
+      <div class="row"><label>Hours per week</label><input type="number" id="emp-hours-week" value="38" step="1" oninput="calcEmployee()"></div>
+      <div class="row"><label>Weeks per year</label><input type="number" id="emp-weeks" value="48" step="1" oninput="calcEmployee()"></div>
+    </div>
+
+    <div class="row"><label>Pay frequency</label>
+      <select id="emp-freq" onchange="calcEmployee()" style="flex:1;">
+        <option value="26">Fortnightly</option>
+        <option value="52">Weekly</option>
+        <option value="12">Monthly</option>
+      </select>
+    </div>
+    <div class="row"><label>Super included in salary?</label>
+      <select id="emp-super-inc" onchange="calcEmployee()" style="flex:1;">
+        <option value="no">No — on top of salary</option>
+        <option value="yes">Yes — already included</option>
+      </select>
+    </div>
+    <div class="row"><label>Other deductions / year</label><input type="number" id="emp-deduct" value="0" step="100" oninput="calcEmployee()"></div>
+    <div id="emp-metrics" class="metrics"></div>
+    <div class="breakdown" id="emp-breakdown"></div>
+  </div>
+
+  <div id="panel-freelance" style="display:none;">
+    <div class="mode-toggle">
+      <span>Enter as:</span>
+      <button class="active" id="fr-mode-annual" onclick="setFrMode('annual')">Annual revenue</button>
+      <button id="fr-mode-hourly" onclick="setFrMode('hourly')">Hourly rate</button>
+    </div>
+
+    <div id="fr-annual-inputs">
+      <p class="section-title">Revenue</p>
+      <div class="row"><label>Annual revenue (excl. GST)</label><input type="number" id="fr-revenue" value="120000" step="1000" oninput="calcFreelance()"><span class="val" id="fr-rev-disp">$120,000</span></div>
+    </div>
+    <div id="fr-hourly-inputs" style="display:none;">
+      <p class="section-title">Revenue</p>
+      <div class="row"><label>Hourly rate (excl. GST)</label><input type="number" id="fr-hourly-rate" value="90" step="5" oninput="calcFreelance()"><span class="val" id="fr-hourly-disp">$90/hr</span></div>
+      <div class="row"><label>Billable hours / week</label><input type="number" id="fr-hours-week" value="30" step="1" oninput="calcFreelance()"></div>
+      <div class="row"><label>Weeks billed / year</label><input type="number" id="fr-weeks" value="46" step="1" oninput="calcFreelance()"></div>
+    </div>
+
+    <div class="row"><label>Business expenses / year</label><input type="number" id="fr-expenses" value="8000" step="500" oninput="calcFreelance()"></div>
+
+    <p class="section-title">Tax & super settings</p>
+    <div class="row">
+      <label>Tax buffer <span class="pill">prefilled 25%</span></label>
+      <input type="range" id="fr-tax-rate" min="0" max="50" step="1" value="25" oninput="calcFreelance(); document.getElementById('fr-tax-disp').textContent=this.value+'%'">
+      <span class="val" id="fr-tax-disp">25%</span>
+    </div>
+    <div class="row">
+      <label>Super rate <span class="pill">prefilled 11%</span></label>
+      <input type="range" id="fr-super-rate" min="0" max="20" step="0.5" value="11" oninput="calcFreelance(); document.getElementById('fr-super-disp').textContent=parseFloat(this.value).toFixed(1)+'%'">
+      <span class="val" id="fr-super-disp">11.0%</span>
+    </div>
+    <div id="fr-metrics" class="metrics"></div>
+    <div class="breakdown" id="fr-breakdown"></div>
+  </div>
+</div>
+
+<script>
+function fmt(n) { return '$' + Math.round(n).toLocaleString('en-AU'); }
+function fmtPct(n) { return n.toFixed(1) + '%'; }
+function fmtHr(n) { return '$' + Math.round(n) + '/hr'; }
+
+let empMode = 'annual';
+let frMode = 'annual';
+
+function setEmpMode(mode) {
+  empMode = mode;
+  document.getElementById('emp-annual-inputs').style.display = mode === 'annual' ? 'block' : 'none';
+  document.getElementById('emp-hourly-inputs').style.display = mode === 'hourly' ? 'block' : 'none';
+  document.getElementById('emp-mode-annual').classList.toggle('active', mode === 'annual');
+  document.getElementById('emp-mode-hourly').classList.toggle('active', mode === 'hourly');
+  calcEmployee();
+}
+
+function setFrMode(mode) {
+  frMode = mode;
+  document.getElementById('fr-annual-inputs').style.display = mode === 'annual' ? 'block' : 'none';
+  document.getElementById('fr-hourly-inputs').style.display = mode === 'hourly' ? 'block' : 'none';
+  document.getElementById('fr-mode-annual').classList.toggle('active', mode === 'annual');
+  document.getElementById('fr-mode-hourly').classList.toggle('active', mode === 'hourly');
+  calcFreelance();
+}
+
+function auIncomeTax(income) {
+  if (income <= 18200) return 0;
+  if (income <= 45000) return (income - 18200) * 0.19;
+  if (income <= 120000) return 5092 + (income - 45000) * 0.325;
+  if (income <= 180000) return 29467 + (income - 120000) * 0.37;
+  return 51667 + (income - 180000) * 0.45;
+}
+
+function medicareLevy(income) {
+  if (income <= 26000) return 0;
+  return income * 0.02;
+}
+
+function calcEmployee() {
+  let salary;
+  let hourlyRate;
+
+  if (empMode === 'hourly') {
+    hourlyRate = parseFloat(document.getElementById('emp-hourly-rate').value) || 0;
+    const hoursWeek = parseFloat(document.getElementById('emp-hours-week').value) || 38;
+    const weeks = parseFloat(document.getElementById('emp-weeks').value) || 48;
+    salary = hourlyRate * hoursWeek * weeks;
+    document.getElementById('emp-hourly-disp').textContent = fmtHr(hourlyRate);
+  } else {
+    salary = parseFloat(document.getElementById('emp-salary').value) || 0;
+    document.getElementById('emp-salary-disp').textContent = fmt(salary);
+    const hoursYear = 38 * 48;
+    hourlyRate = salary / hoursYear;
+  }
+
+  const freq = parseInt(document.getElementById('emp-freq').value);
+  const superInc = document.getElementById('emp-super-inc').value === 'yes';
+  const deduct = parseFloat(document.getElementById('emp-deduct').value) || 0;
+  const superRate = 0.11;
+
+  let grossForTax = salary;
+  let superAmt;
+  if (superInc) {
+    grossForTax = salary / (1 + superRate);
+    superAmt = salary - grossForTax;
+  } else {
+    superAmt = salary * superRate;
+    grossForTax = salary;
+  }
+
+  const taxableIncome = Math.max(0, grossForTax - deduct);
+  const incomeTax = auIncomeTax(taxableIncome);
+  const medicare = medicareLevy(taxableIncome);
+  const totalTax = incomeTax + medicare;
+  const takeHome = grossForTax - totalTax;
+  const effRate = grossForTax > 0 ? (totalTax / grossForTax) * 100 : 0;
+  const freqLabel = { 52: 'week', 26: 'fortnight', 12: 'month' }[freq];
+  const perPeriod = takeHome / freq;
+
+  const hoursYear = empMode === 'hourly'
+    ? (parseFloat(document.getElementById('emp-hours-week').value)||38) * (parseFloat(document.getElementById('emp-weeks').value)||48)
+    : 38 * 48;
+  const takeHomeHourly = hoursYear > 0 ? takeHome / hoursYear : 0;
+  const grossHourly = hoursYear > 0 ? grossForTax / hoursYear : hourlyRate;
+
+  document.getElementById('emp-metrics').innerHTML = `
+    <div class="metric highlight"><div class="mlabel">Effective rate / hr</div><div class="mval">${fmtHr(takeHomeHourly)}</div><div class="msub">take-home per hour</div></div>
+    <div class="metric"><div class="mlabel">Take-home / ${freqLabel}</div><div class="mval">${fmt(perPeriod)}</div><div class="msub">after tax</div></div>
+    <div class="metric"><div class="mlabel">Annual take-home</div><div class="mval">${fmt(takeHome)}</div><div class="msub">net of tax</div></div>
+    <div class="metric"><div class="mlabel">Effective tax rate</div><div class="mval">${fmtPct(effRate)}</div><div class="msub">inc. medicare</div></div>
+  `;
+
+  const barTax = salary > 0 ? (totalTax / salary) * 100 : 0;
+  const barSuper = salary > 0 ? (superAmt / salary) * 100 : 0;
+  const barTake = 100 - barTax - barSuper;
+
+  document.getElementById('emp-breakdown').innerHTML = `
+    <div class="bar-wrap">
+      <div class="bar-seg" style="width:${barTake}%;background:#1D9E75;"></div>
+      <div class="bar-seg" style="width:${barSuper}%;background:#378ADD;"></div>
+      <div class="bar-seg" style="width:${barTax}%;background:#888780;"></div>
+    </div>
+    <div class="brow"><span class="blabel">Gross salary</span><span class="bval">${fmt(salary)}</span></div>
+    <div class="brow"><span class="blabel">Gross rate / hr</span><span class="bval">${fmtHr(grossHourly)}</span></div>
+    ${deduct > 0 ? `<div class="brow negative"><span class="blabel">Deductions</span><span class="bval">−${fmt(deduct)}</span></div>` : ''}
+    <div class="brow negative"><span class="blabel">Income tax</span><span class="bval">−${fmt(incomeTax)}</span></div>
+    <div class="brow negative"><span class="blabel">Medicare levy (2%)</span><span class="bval">−${fmt(medicare)}</span></div>
+    <div class="brow" style="border-top:0.5px solid var(--color-border-tertiary);margin-top:4px;padding-top:8px;"><span class="blabel" style="color:var(--color-text-primary);font-weight:500;">Take-home pay</span><span class="bval" style="color:#1D9E75;">${fmt(takeHome)}</span></div>
+    <div class="brow"><span class="blabel" style="color:#1D9E75;">Take-home rate / hr</span><span class="bval" style="color:#1D9E75;">${fmtHr(takeHomeHourly)}</span></div>
+    <div class="brow"><span class="blabel" style="color:var(--color-text-info);">+ Superannuation</span><span class="bval" style="color:var(--color-text-info);">${fmt(superAmt)}</span></div>
+  `;
+}
+
+function calcFreelance() {
+  let revenue;
+  let hourlyRate;
+
+  if (frMode === 'hourly') {
+    hourlyRate = parseFloat(document.getElementById('fr-hourly-rate').value) || 0;
+    const hoursWeek = parseFloat(document.getElementById('fr-hours-week').value) || 30;
+    const weeks = parseFloat(document.getElementById('fr-weeks').value) || 46;
+    revenue = hourlyRate * hoursWeek * weeks;
+    document.getElementById('fr-hourly-disp').textContent = fmtHr(hourlyRate);
+  } else {
+    revenue = parseFloat(document.getElementById('fr-revenue').value) || 0;
+    document.getElementById('fr-rev-disp').textContent = fmt(revenue);
+    hourlyRate = revenue / (30 * 46);
+  }
+
+  const expenses = parseFloat(document.getElementById('fr-expenses').value) || 0;
+  const taxRate = parseFloat(document.getElementById('fr-tax-rate').value) / 100;
+  const superRate = parseFloat(document.getElementById('fr-super-rate').value) / 100;
+
+  const netIncome = Math.max(0, revenue - expenses);
+  const taxBuffer = netIncome * taxRate;
+  const superContrib = netIncome * superRate;
+  const takeHome = netIncome - taxBuffer - superContrib;
+  const perMonth = takeHome / 12;
+
+  const hoursYear = frMode === 'hourly'
+    ? (parseFloat(document.getElementById('fr-hours-week').value)||30) * (parseFloat(document.getElementById('fr-weeks').value)||46)
+    : 30 * 46;
+  const takeHomeHourly = hoursYear > 0 ? takeHome / hoursYear : 0;
+  const effLoad = netIncome > 0 ? ((taxBuffer + superContrib) / netIncome) * 100 : 0;
+
+  document.getElementById('fr-metrics').innerHTML = `
+    <div class="metric highlight"><div class="mlabel">Effective rate / hr</div><div class="mval">${fmtHr(takeHomeHourly)}</div><div class="msub">take-home per hour</div></div>
+    <div class="metric"><div class="mlabel">Monthly take-home</div><div class="mval">${fmt(perMonth)}</div><div class="msub">after buffer & super</div></div>
+    <div class="metric"><div class="mlabel">Annual take-home</div><div class="mval">${fmt(takeHome)}</div><div class="msub">spendable</div></div>
+    <div class="metric"><div class="mlabel">Total withholding</div><div class="mval">${fmtPct(effLoad)}</div><div class="msub">of net income</div></div>
+  `;
+
+  const barTax = revenue > 0 ? (taxBuffer / revenue) * 100 : 0;
+  const barSuper = revenue > 0 ? (superContrib / revenue) * 100 : 0;
+  const barExp = revenue > 0 ? (expenses / revenue) * 100 : 0;
+  const barTake = 100 - barTax - barSuper - barExp;
+
+  document.getElementById('fr-breakdown').innerHTML = `
+    <div class="bar-wrap">
+      <div class="bar-seg" style="width:${barTake}%;background:#1D9E75;"></div>
+      <div class="bar-seg" style="width:${barSuper}%;background:#378ADD;"></div>
+      <div class="bar-seg" style="width:${barTax}%;background:#888780;"></div>
+      <div class="bar-seg" style="width:${barExp}%;background:#D3D1C7;"></div>
+    </div>
+    <div class="brow"><span class="blabel">Total revenue</span><span class="bval">${fmt(revenue)}</span></div>
+    <div class="brow"><span class="blabel">Gross rate / hr</span><span class="bval">${fmtHr(hourlyRate)}</span></div>
+    <div class="brow negative"><span class="blabel">Business expenses</span><span class="bval">−${fmt(expenses)}</span></div>
+    <div class="brow"><span class="blabel" style="color:var(--color-text-primary);font-weight:500;">Net income</span><span class="bval">${fmt(netIncome)}</span></div>
+    <div class="brow negative"><span class="blabel">Tax buffer (${Math.round(taxRate*100)}% of net)</span><span class="bval">−${fmt(taxBuffer)}</span></div>
+    <div class="brow negative"><span class="blabel">Super (${parseFloat(document.getElementById('fr-super-rate').value).toFixed(1)}% of net)</span><span class="bval">−${fmt(superContrib)}</span></div>
+    <div class="brow" style="border-top:0.5px solid var(--color-border-tertiary);margin-top:4px;padding-top:8px;"><span class="blabel" style="color:var(--color-text-primary);font-weight:500;">Take-home pay</span><span class="bval" style="color:#1D9E75;">${fmt(takeHome)}</span></div>
+    <div class="brow"><span class="blabel" style="color:#1D9E75;">Take-home rate / hr</span><span class="bval" style="color:#1D9E75;">${fmtHr(takeHomeHourly)}</span></div>
+  `;
+}
+
+function switchTab(mode) {
+  document.getElementById('panel-employee').style.display = mode === 'employee' ? 'block' : 'none';
+  document.getElementById('panel-freelance').style.display = mode === 'freelance' ? 'block' : 'none';
+  document.getElementById('tab-emp').classList.toggle('active', mode === 'employee');
+  document.getElementById('tab-free').classList.toggle('active', mode === 'freelance');
+}
+
+calcEmployee();
+calcFreelance();
+</script>
