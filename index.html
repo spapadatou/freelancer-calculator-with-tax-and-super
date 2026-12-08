@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AU salary → hourly rate &amp; freelancer comparison</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --ink: #1f1e1b; --muted: #6b6860; --faint: #9a978e;
+    --line: #e4e1d8; --accent: #2f5d50; --accent-soft: #e3efe9; --super: #2f6bb3; --tax: #8a5a2b;
+    --warn-bg: #fff4dc; --warn: #7a5200; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161614; --card:#1f1e1b; --ink:#f0eee8; --muted:#b0ada4; --faint:#7f7c74; --line:#34322d;
+            --accent:#7cc7a9; --accent-soft:#203a31; --super:#8bb8ee; --tax:#e0a96b; --warn-bg:#3a2e12; --warn:#f2cf80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 340px 1fr; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .card + .card { margin-top: 16px; }
+  label.f { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+  label.f input[type=number], label.f select { width: 130px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; text-align: right; }
+  label.f select { text-align: left; width: 170px; }
+  label.f input.big { width: 150px; font-size: 18px; font-weight: 600; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 7px; font: inherit; font-size: 13px; cursor: pointer; }
+  .seg button.on { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+  .sub { font-size: 12px; color: var(--faint); margin: -4px 0 12px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--bg); border-radius: 10px; padding: 12px; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .s { font-size: 11.5px; color: var(--faint); }
+  .kpi.hl { background: var(--accent-soft); }
+  .kpi.hl .v { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  td:first-child, th:first-child { text-align: left; color: var(--muted); font-weight: 400; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  tr.tot td { font-weight: 650; color: var(--ink); border-bottom: 0; }
+  tr.neg td:not(:first-child) { color: var(--tax); }
+  tr.sup td:not(:first-child) { color: var(--super); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+  .bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 6px 0 4px; background: var(--line); }
+  .bar span { display: block; height: 100%; }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .note { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--bg); color: var(--muted); margin-top: 12px; }
+  .warn { background: var(--warn-bg); color: var(--warn); }
+  .exp-row { display: grid; grid-template-columns: 1fr 100px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+  .exp-row input { padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); font: inherit; text-align: right; width: 100%; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  footer { font-size: 12px; color: var(--faint); margin-top: 24px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Salary → hourly rate, and what you'd need to charge freelancing</h1>
+  <p class="lede">Australian resident tax rates, Medicare levy, 12% super and leave. Enter a yearly salary, then compare it with freelancing.</p>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div>
+      <div class="card">
+        <h2>Employee</h2>
+        <label class="f">Financial year <select id="year"></select></label>
+        <label class="f">Yearly salary ($) <input class="big" type="number" id="salary" value="90000" step="1000" min="0"></label>
+        <div class="seg" id="superMode">
+          <button data-v="ontop" class="on">Super on top</button>
+          <button data-v="incl">Super included</button>
+        </div>
+        <label class="f">Super guarantee (%) <input type="number" id="superRate" value="12" step="0.5" min="0"></label>
+        <label class="f">Hours per week <input type="number" id="hpw" value="38" step="0.5" min="1"></label>
+        <label class="f">Annual leave (weeks) <input type="number" id="leaveWeeks" value="4" step="0.5" min="0"></label>
+        <label class="f">Public holidays (days) <input type="number" id="phDays" value="10" step="1" min="0"></label>
+        <label class="f">Sick / personal days taken <input type="number" id="sickDays" value="5" step="1" min="0"></label>
+        <label class="check"><input type="checkbox" id="loading"> Award pays 17.5% leave loading</label>
+      </div>
+
+      <div class="card">
+        <h2>Freelancer / contractor</h2>
+        <label class="f">Billable hours / week <input type="number" id="fHpw" value="30" step="1" min="1"></label>
+        <label class="f">Weeks billed / year <input type="number" id="fWeeks" value="46" step="1" min="1"></label>
+        <div class="sub">Freelancers get no paid leave or holidays, and rarely bill every hour worked.</div>
+        <label class="f">Your hourly rate ($, excl. GST) <input type="number" id="fRate" placeholder="optional" step="5" min="0"></label>
+        <div class="sub">Leave blank to see the break-even rate only.</div>
+        <label class="f">Super you'll pay yourself (%) <input type="number" id="fSuper" value="12" step="0.5" min="0"></label>
+
+        <h3>Rough yearly expenses</h3>
+        <div class="sub">These are rough starting estimates. Replace them with your own amounts (or 0 if they don't apply).</div>
+        <div id="expenses"></div>
+        <div class="exp-row" style="color:var(--ink);font-weight:600"><span>Total</span><span id="expTotal" style="text-align:right"></span></div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="card">
+        <h2>Employee: hourly rate from salary</h2>
+        <div class="kpis" id="empKpis"></div>
+        <div class="bar" id="empBar"></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Take-home</span><span><i style="background:var(--tax)"></i>Tax + Medicare</span><span><i style="background:var(--super)"></i>Super</span></div>
+        <div class="two">
+          <div><h3>Pay rate breakdown</h3><table id="empRates"></table></div>
+          <div><h3>Hours in a year</h3><table id="empHours"></table></div>
+        </div>
+        <div class="two">
+          <div><h3>Income tax</h3><table id="empTax"></table></div>
+          <div><h3>Super &amp; annual leave</h3><table id="empSuper"></table></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Freelancer comparison</h2>
+        <div class="kpis" id="frKpis"></div>
+        <table id="cmp"></table>
+        <div id="gstNote"></div>
+        <div class="note" id="frNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Estimates only, not tax advice. Assumes an Australian resident for the full year, no HELP/study debt, no private-health surcharge, and no other income or deductions.
+    The 2026–27 Medicare low-income thresholds aren't published yet, so 2025–26 figures ($28,011–$35,013) are used. Freelancer super is treated as a personal deductible contribution
+    (concessional cap $30,000). Sources: <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents">ATO resident tax rates</a>,
+    <a href="https://www.ato.gov.au/about-ato/new-legislation/in-detail/individuals/personal-income-tax-new-tax-cuts-for-every-australian-taxpayer">ATO: new tax cuts</a>,
+    <a href="https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners">ATO: Medicare levy reduction</a>.
+  </footer>
+</main>
+
+<script src="calc.js"></script>
+<script>
+(function () {
+  const C = window.AUCalc;
+  const $ = id => document.getElementById(id);
+  const money = (n, dp = 0) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-AU', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const hr = n => money(n, 2);
+  const pct = (n, dp = 1) => (n * 100).toFixed(dp) + '%';
+  const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
+  const rows = list => list.map(r => {
+    if (!r) return '';
+    const [label, ...vals] = r.cells; return `<tr class="${r.cls || ''}"><td>${label}</td>${vals.map(v => `<td>${v}</td>`).join('')}</tr>`;
+  }).join('');
+  const R = (cls, ...cells) => ({ cls, cells });
+
+  // Financial year select
+  Object.entries(C.TAX_YEARS).forEach(([k, y]) => {
+    const o = document.createElement('option'); o.value = k; o.textContent = y.label; if (k === C.DEFAULT_YEAR) o.selected = true; $('year').appendChild(o);
+  });
+
+  // Rough expense defaults (sole trader, knowledge/creative work, Sydney)
+  const EXPENSES = [
+    ['Laptop & equipment (spread over ~3 yrs)', 1500],
+    ['Software & subscriptions', 1200],
+    ['Phone & internet (work share)', 900],
+    ['Accountant / tax return & BAS', 1500],
+    ['Professional indemnity & public liability', 1000],
+    ['Income protection insurance', 1800],
+    ['Home office / co-working', 1200],
+    ['Training, memberships, marketing', 800],
+  ];
+  $('expenses').innerHTML = EXPENSES.map(([l, v], i) => `<div class="exp-row"><span>${l}</span><input type="number" min="0" step="100" data-exp="${i}" value="${v}"></div>`).join('');
+
+  let superMode = 'ontop';
+  document.querySelectorAll('#superMode button').forEach(b => b.addEventListener('click', () => {
+    superMode = b.dataset.v;
+    document.querySelectorAll('#superMode button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  }));
+  // When the FY changes, set super to that year's guarantee rate.
+  $('year').addEventListener('change', () => {
+    const r = C.TAX_YEARS[$('year').value].superRate * 100;
+    $('superRate').value = r; $('fSuper').value = r; render();
+  });
+  document.querySelectorAll('input').forEach(i => i.addEventListener('input', render));
+
+  function render() {
+    const year = $('year').value;
+    const e = C.employee({
+      year, salary: num('salary'), superIncluded: superMode === 'incl', superRate: num('superRate') / 100,
+      hoursPerWeek: num('hpw') || 38, leaveWeeks: num('leaveWeeks'), publicHolidays: num('phDays'),
+      sickDays: num('sickDays'), leaveLoading: $('loading').checked,
+    });
+
+    // ---------- Employee ----------
+    $('empKpis').innerHTML = `
+      <div class="kpi hl"><div class="l">Hourly rate</div><div class="v">${hr(e.rates.hourly)}</div><div class="s">${money(e.base)} ÷ ${e.hours.paid.toLocaleString()} paid hrs</div></div>
+      <div class="kpi"><div class="l">Take-home / hr</div><div class="v">${hr(e.rates.takeHomeHourly)}</div><div class="s">after tax &amp; Medicare</div></div>
+      <div class="kpi"><div class="l">Super / year</div><div class="v">${money(e.superAmt)}</div><div class="s">${pct(e.superRate)} · ${hr(e.rates.superHourly)}/hr</div></div>
+      <div class="kpi"><div class="l">Take-home / year</div><div class="v">${money(e.tax.takeHome)}</div><div class="s">${money(e.tax.takeHome / 26)} per fortnight</div></div>`;
+
+    const tot = e.base + e.superAmt + e.leave.loading;
+    const w = x => tot > 0 ? (x / tot * 100) + '%' : '0';
+    $('empBar').innerHTML = `<span style="width:${w(e.tax.takeHome)};background:var(--accent)"></span><span style="width:${w(e.tax.total)};background:var(--tax)"></span><span style="width:${w(e.superAmt)};background:var(--super)"></span>`;
+
+    $('empRates').innerHTML = '<tr><th></th><th>Gross</th><th>Take-home</th></tr>' + rows([
+      R('', 'Per hour', hr(e.rates.hourly), hr(e.rates.takeHomeHourly)),
+      R('', `Per day (${e.hours.perDay.toFixed(1)} hrs)`, money(e.rates.daily), money(e.tax.takeHome / 52 / 5)),
+      R('', 'Per week', money(e.rates.weekly), money(e.tax.takeHome / 52)),
+      R('', 'Per fortnight', money(e.rates.fortnightly), money(e.tax.takeHome / 26)),
+      R('', 'Per month', money(e.rates.monthly), money(e.tax.takeHome / 12)),
+      R('', 'Per year', money(e.base), money(e.tax.takeHome)),
+      R('sup', 'Per hour incl. super', hr(e.rates.hourlyWithSuper), ''),
+      R('tot', 'Per hour actually worked*', hr(e.rates.perWorkedHour), hr(e.rates.takeHomePerWorkedHour)),
+    ]);
+
+    $('empHours').innerHTML = rows([
+      R('', `Paid hours (${e.hours.perWeek} × 52 wks)`, e.hours.paid.toLocaleString()),
+      R('neg', `Annual leave (${e.leave.weeks} wks)`, '−' + e.hours.leave.toLocaleString()),
+      R('neg', `Public holidays (${num('phDays')} days)`, '−' + e.hours.holidays.toLocaleString()),
+      R('neg', `Sick / personal (${num('sickDays')} days)`, '−' + e.hours.sick.toLocaleString()),
+      R('tot', 'Hours actually worked', e.hours.worked.toLocaleString()),
+      R('', 'Weeks actually worked', (e.hours.worked / e.hours.perWeek).toFixed(1)),
+    ]) + `<tr><td colspan="2" style="font-size:12px;color:var(--faint);text-align:left;border:0">*You're paid for ${e.hours.paid.toLocaleString()} hrs but work about ${Math.round(e.hours.worked).toLocaleString()}, so each worked hour is worth more.</td></tr>`;
+
+    const t = e.tax, y = C.TAX_YEARS[year];
+    $('empTax').innerHTML = rows([
+      R('', 'Taxable income', money(t.taxable)),
+      R('neg', 'Income tax', money(t.grossTax)),
+      t.lito > 0 ? R('', 'Low income tax offset', '−' + money(t.lito)) : null,
+      R('neg', `Medicare levy (2%)${y.medicare.estimated ? ' †' : ''}`, money(t.medicare)),
+      R('tot', 'Total tax', money(t.total)),
+      R('', 'Effective tax rate', pct(t.effectiveRate)),
+      R('', 'Marginal rate (+2% Medicare)', pct(t.marginalRate, 0)),
+    ]) + `<tr><td colspan="2" style="font-size:12px;color:var(--faint);text-align:left;border:0">FY ${y.label}: 0% to $18,200 · ${pct(y.brackets[0][1], 0)} to $45k · 30% to $135k · 37% to $190k · 45% above</td></tr>`;
+
+    $('empSuper').innerHTML = rows([
+      R('sup', `Employer super (${pct(e.superRate)})`, money(e.superAmt)),
+      R('', 'Less 15% contributions tax in fund', '−' + money(e.superAmt * C.SUPER_CONTRIB_TAX)),
+      R('', 'Lands in your super', money(e.superAfterTax)),
+      R('tot', 'Total package (salary + super)', money(e.package)),
+      R('', `Annual leave: ${e.leave.weeks} wks / ${e.leave.days} days / ${e.hours.leave} hrs`, money(e.leave.pay)),
+      e.leave.loading > 0 ? R('', 'Leave loading (17.5%)', money(e.leave.loading)) : null,
+      R('', 'Public holidays (paid)', money(e.leave.holidayPay)),
+      R('', 'Sick / personal (paid)', money(e.leave.sickPay)),
+      R('tot', 'Paid for time not worked', money(e.leave.totalPaidNotWorked)),
+    ]);
+
+    // ---------- Freelancer ----------
+    const expTotal = [...document.querySelectorAll('[data-exp]')].reduce((s, i) => s + (parseFloat(i.value) || 0), 0);
+    $('expTotal').textContent = money(expTotal);
+    const fopts = { year, hoursPerWeek: num('fHpw') || 30, weeksPerYear: num('fWeeks') || 46, expenses: expTotal };
+    const be = C.breakEvenRate(e, fopts);
+    const userRate = parseFloat($('fRate').value);
+    const mine = !isNaN(userRate) && userRate > 0 ? C.freelancer(Object.assign({}, fopts, { rate: userRate, superRate: num('fSuper') / 100 })) : null;
+
+    $('frKpis').innerHTML = `
+      <div class="kpi hl"><div class="l">Break-even rate</div><div class="v">${hr(be.rate)}</div><div class="s">excl. GST, to match the job</div></div>
+      <div class="kpi"><div class="l">vs employee rate</div><div class="v">${(be.rate / e.rates.hourly).toFixed(2)}×</div><div class="s">${hr(e.rates.hourly)}/hr employed</div></div>
+      <div class="kpi"><div class="l">Billable hours</div><div class="v">${be.billableHours.toLocaleString()}</div><div class="s">vs ${e.hours.paid.toLocaleString()} paid as employee</div></div>
+      ${mine ? `<div class="kpi"><div class="l">Your rate: take-home / yr</div><div class="v" style="color:${mine.takeHome >= e.tax.takeHome ? 'var(--accent)' : 'var(--tax)'}">${money(mine.takeHome)}</div><div class="s">${mine.takeHome >= e.tax.takeHome ? '+' : ''}${money(mine.takeHome - e.tax.takeHome)} vs employee</div></div>`
+             : `<div class="kpi"><div class="l">Set aside for tax</div><div class="v">${pct(be.setAsidePct, 0)}</div><div class="s">of each invoice (excl. GST)</div></div>`}`;
+
+    const cols = mine ? ['Employee', 'Freelance at break-even', `Freelance at ${hr(mine.rate)}`] : ['Employee', 'Freelance at break-even'];
+    const fr = (f, fn) => [fn(f)].concat(mine ? [fn(mine)] : []);
+    $('cmp').innerHTML = `<tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>` + rows([
+      R('', 'Hourly rate (excl. GST)', hr(e.rates.hourly), ...fr(be, f => hr(f.rate))),
+      R('', 'Hours paid / billed', e.hours.paid.toLocaleString(), ...fr(be, f => f.billableHours.toLocaleString())),
+      R('', 'Gross income / revenue', money(e.base + e.leave.loading), ...fr(be, f => money(f.revenue))),
+      R('neg', 'Business expenses', '—', ...fr(be, f => '−' + money(f.expenses))),
+      R('sup', 'Super', money(e.superAmt) + ' (employer)', ...fr(be, f => money(f.superAmt) + ' (you)')),
+      R('', 'Taxable income', money(e.tax.taxable), ...fr(be, f => money(f.tax.taxable))),
+      R('neg', 'Income tax + Medicare', money(e.tax.total), ...fr(be, f => money(f.tax.total))),
+      R('', 'Effective tax rate', pct(e.tax.effectiveRate), ...fr(be, f => pct(f.tax.effectiveRate))),
+      R('', 'Paid leave & holidays', money(e.leave.totalPaidNotWorked), ...fr(be, () => 'none')),
+      R('tot', 'Take-home / year', money(e.tax.takeHome), ...fr(be, f => money(f.takeHome))),
+      R('', 'Take-home / hour billed or paid', hr(e.rates.takeHomeHourly), ...fr(be, f => hr(f.takeHomeHourly))),
+      R('', 'Take-home / week (÷52)', money(e.tax.takeHome / 52), ...fr(be, f => money(f.takeHome / 52))),
+    ]);
+
+    const g = (mine || be).gst;
+    const gRev = (mine || be).revenue;
+    $('gstNote').innerHTML = g.mustRegister
+      ? `<div class="note warn"><strong>GST:</strong> revenue of ${money(gRev)} is over the $75,000 threshold, so you must register for GST. Invoice <strong>${hr(g.rateInclGst)}/hr incl. GST</strong>, and pass about ${money(g.perQuarter)} a quarter (${money(g.collected)} a year) to the ATO on your BAS. GST isn't your income, so it doesn't change the take-home above, though you can claim GST back on business expenses.</div>`
+      : `<div class="note"><strong>GST:</strong> revenue of ${money(gRev)} is under the $75,000 threshold, so registering for GST is optional.</div>`;
+
+    $('frNote').innerHTML = `The break-even rate is what you'd need to charge to take home the same ${money(e.tax.takeHome)} and put the same ${money(e.superAmt)} into super as the employee,
+      after ${money(expTotal)} of expenses. Billing ${be.billableHours.toLocaleString()} hours instead of ${e.hours.paid.toLocaleString()} covers the
+      leave, holidays and admin time you won't be paid for. It doesn't include a buffer for quiet months or late payers. Freelancers usually pay tax quarterly through PAYG instalments once their first return shows business income.`;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
